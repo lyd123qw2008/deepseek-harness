@@ -102,7 +102,13 @@ export function applyWriteTool(ctx: Context, sandbox: FsSandboxController, withE
         diffs: value.before === null
           ? []
           : computeHunkDiffs(value.path, value.before, value.after)
-            .map(({ path, oldText, newText }) => ({ path, oldText, newText })),
+            .map(({ path, oldText, newText, oldStart, newStart }) => ({
+              path,
+              oldText,
+              newText,
+              ...(oldStart === undefined ? {} : { oldStart }),
+              ...(newStart === undefined ? {} : { newStart }),
+            })),
       }),
     },
     async execute(args: WriteToolArgs, exec) {
