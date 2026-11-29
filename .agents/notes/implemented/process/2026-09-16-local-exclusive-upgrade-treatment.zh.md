@@ -63,7 +63,7 @@ Status: implemented
 
 升级冲突是结构性的：发布的上下文 diff 测试块是为上游设计而写并断言它的，因此在本地这个呈现方式下，它会在本分支从未实现的断言上失败。该测试块落在三个文件里，这正是第一遍清理留下失败门禁的原因。
 
-拥有的源码：`packages/client/ui-primitives/src/DiffBlock.tsx`、`packages/client/ui-primitives/src/DiffBlock.module.css`、`packages/client/ui-tool/src/client/tool/models/diff-card-model.ts`，以及宿主侧的 hunk 切片 `packages/fs/tool-fs/src/diff.ts` 与其 `edit`/`write` 调用方。
+拥有的源码：`packages/client/ui-primitives/src/client/DiffBlock.tsx`、`packages/client/ui-primitives/src/client/DiffBlock.module.css`、`packages/client/ui-tool/src/client/tool/models/diff-card-model.ts`，以及宿主侧的 hunk 切片 `packages/fs/tool-fs/src/diff.ts` 与其 `edit`/`write` 调用方。
 
 拥有的测试与 golden：`packages/client/ui-primitives/tests/diff-block.client.spec.tsx`、`packages/client/ui-tool/tests/diff-card.client.spec.tsx`、`packages/client/ui-tool/tests/tool-row.client.spec.tsx`、`apps/web/tests/diff-context.e2e.ts`，以及 `snapshots/web/diff-context` 与 `snapshots/web/diff-bounded`。
 

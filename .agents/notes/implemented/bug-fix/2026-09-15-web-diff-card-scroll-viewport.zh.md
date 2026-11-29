@@ -20,7 +20,7 @@ Web diff 卡片最初按整段新旧两侧渲染，配合首尾高度上限和�
 
 折叠工具行打印的增删行统计与展开卡片绘制的行，都来自对同一 hunk 的同一遍行比较，因此紧凑行与完整卡片对同一处改动永远不会报出不同的数字。统计基于行：一个 hunk 在两侧都携带的共享行会按其出现的每一侧各计一次，这与卡片绘制的行自洽，但不是 git 的 hunk 头约定。这遵循[客户端推导工具呈现决策](../architecture/2026-08-23-client-derived-tool-presentation.zh.md)，仍属于 Client 呈现：宿主 `FileDiff` 契约、持久化结果元数据和公开组件 props 均未改变，因此回放保持安全，也没有任何线上格式变动。
 
-本分支有意拥有 diff 卡片的源码及其测试。升级时把 `packages/client/ui-primitives/src/DiffBlock.tsx`、`packages/client/ui-primitives/src/DiffBlock.module.css`、`packages/client/ui-tool/src/client/tool/models/diff-card-model.ts`、`packages/client/ui-primitives/tests/diff-block.client.spec.tsx`、`packages/client/ui-tool/tests/tool-row.client.spec.tsx` 以及 `apps/web/tests/diff-context.e2e.ts` 及其 `snapshots/web/diff-context`、`snapshots/web/diff-bounded` golden 保留在本地一侧，并丢弃官方上下文 diff 测试块，而不是据其重新推导该表面。官方测试块落到三个不同文件，因此只清理其中一部分会留下失败的门禁。官方设计是本次变更所拒绝的方案，不是一项尚未应用的改进。
+本分支有意拥有 diff 卡片的源码及其测试。升级时把 `packages/client/ui-primitives/src/client/DiffBlock.tsx`、`packages/client/ui-primitives/src/client/DiffBlock.module.css`、`packages/client/ui-tool/src/client/tool/models/diff-card-model.ts`、`packages/client/ui-primitives/tests/diff-block.client.spec.tsx`、`packages/client/ui-tool/tests/tool-row.client.spec.tsx` 以及 `apps/web/tests/diff-context.e2e.ts` 及其 `snapshots/web/diff-context`、`snapshots/web/diff-bounded` golden 保留在本地一侧，并丢弃官方上下文 diff 测试块，而不是据其重新推导该表面。官方测试块落到三个不同文件，因此只清理其中一部分会留下失败的门禁。官方设计是本次变更所拒绝的方案，不是一项尚未应用的改进。
 
 ## Alternatives considered
 

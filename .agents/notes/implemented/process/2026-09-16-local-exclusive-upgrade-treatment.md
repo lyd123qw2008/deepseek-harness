@@ -63,7 +63,7 @@ The `oldStart`/`newStart` contract now lives in the released side as well: the r
 
 The upgrade conflict is structural: the released contextual-diff block was written for the upstream design and asserts it, so it fails against this presentation on assertions this branch never implemented. The block arrived in three files, which is why the first cleanup left a failing gate.
 
-Owned source: `packages/client/ui-primitives/src/DiffBlock.tsx`, `packages/client/ui-primitives/src/DiffBlock.module.css`, `packages/client/ui-tool/src/client/tool/models/diff-card-model.ts`, and the host-side hunk slicing in `packages/fs/tool-fs/src/diff.ts` with its `edit`/`write` callers.
+Owned source: `packages/client/ui-primitives/src/client/DiffBlock.tsx`, `packages/client/ui-primitives/src/client/DiffBlock.module.css`, `packages/client/ui-tool/src/client/tool/models/diff-card-model.ts`, and the host-side hunk slicing in `packages/fs/tool-fs/src/diff.ts` with its `edit`/`write` callers.
 
 Owned tests and goldens: `packages/client/ui-primitives/tests/diff-block.client.spec.tsx`, `packages/client/ui-tool/tests/diff-card.client.spec.tsx`, `packages/client/ui-tool/tests/tool-row.client.spec.tsx`, `apps/web/tests/diff-context.e2e.ts`, and `snapshots/web/diff-context` with `snapshots/web/diff-bounded`.
 
