@@ -56,6 +56,20 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Set up .NET for Windows CUA helper
+        uses: actions/setup-dotnet@v5.4.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build unsigned Windows x64 CUA helper
+        run: |
+          pnpm --filter @deepseek-ai/dsh-cua-windows run build:native:x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $helper = 'packages\computer-use\cua-windows\native\bin\win-x64\dsh-cua-windows.exe'
+          if (-not (Test-Path -LiteralPath $helper)) { throw "Missing built CUA helper: $helper" }
+          Get-Item -LiteralPath $helper | Select-Object FullName,Length
+          Get-ChildItem -LiteralPath (Split-Path -Parent $helper) -Force | Select-Object Name,Length
+
       - name: Build official artifacts serially for Windows x64
         run: pnpm run build:official --serial
 
