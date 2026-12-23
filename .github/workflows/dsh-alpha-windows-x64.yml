@@ -70,7 +70,7 @@ jobs:
           if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
           "DSH_RUNTIME_TARGET=$target" >> $env:GITHUB_ENV
           $pnpmfile = (Resolve-Path 'scripts/python-runtime-deploy.pnpmfile.mjs').Path
-pnpm --filter @deepseek-ai/dsh deploy --prod --config.allow-unused-patches=true --config.node-linker=hoisted --config.link-workspace-packages=true --config.hoist-workspace-packages=false --config.pnpmfile=$pnpmfile $target
+          pnpm --filter @deepseek-ai/dsh deploy --prod --config.allow-unused-patches=true --config.node-linker=hoisted --config.link-workspace-packages=true --config.hoist-workspace-packages=false --config.pnpmfile=$pnpmfile $target
 
       - name: Materialize staged links and verify runtime dependencies
         run: |
