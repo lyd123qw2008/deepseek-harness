@@ -1,0 +1,128 @@
+name: Build DSH alpha Windows x64 candidate
+
+on:
+  push:
+    branches:
+      - dsh-build-0.4.0-alpha.1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dsh-alpha-win-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-windows-x64:
+    runs-on: windows-latest
+    timeout-minutes: 240
+    env:
+      DSH_TELEMETRY_DISABLED: '1'
+      DSH_GATE_CONCURRENCY: '1'
+      DSH_GATE_FAIL_FAST: '1'
+      DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: '1'
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout pinned alpha source
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Show source identity
+        run: |
+          git log -1 --format='%H %s'
+          git describe --tags --always
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v5.0.0
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Set up Node.js 24.22.3
+        uses: actions/setup-node@v7.0.0
+        with:
+          node-version: '24.22.3'
+
+      - name: Show runner and tool versions
+        run: |
+          node --version
+          node -p "process.platform + ' ' + process.arch + ' cpus=' + require('node:os').availableParallelism()"
+          pnpm --version
+          Get-PSDrive C | Select-Object Name,Used,Free
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build official artifacts serially for Windows x64
+        run: pnpm run build:official --serial
+
+      - name: Smoke built CLI version
+        run: |
+          node apps/cli/lib/bin.js --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Deploy production runtime closure
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP 'dsh-runtime-win-x64'
+          if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
+          "DSH_RUNTIME_TARGET=$target" >> $env:GITHUB_ENV
+          pnpm --filter @deepseek-ai/dsh deploy --prod --config.allow-unused-patches=true --config.node-linker=hoisted --config.link-workspace-packages=true --config.hoist-workspace-packages=false $target
+
+      - name: Materialize staged links and verify runtime dependencies
+        run: |
+          @'
+          import { materializeStagedLinks, deduplicateStagedWorkspacePackages } from '../scripts/build-exe-for-python-sdk-staging.ts'
+          import { verifyStagedDependencies } from '../scripts/executable-packaging.ts'
+          const target = process.env.DSH_RUNTIME_TARGET
+          if (!target) throw new Error('DSH_RUNTIME_TARGET is missing')
+          await materializeStagedLinks(target)
+          await deduplicateStagedWorkspacePackages(target, target)
+          await verifyStagedDependencies(target)
+          console.log('materialized and verified runtime at', target)
+          '@ | Set-Content -LiteralPath '.github/dsh-materialize-runtime.mts' -Encoding utf8NoBOM
+          pnpm exec tsx .github/dsh-materialize-runtime.mts
+
+      - name: Smoke deployed portable runtime
+        run: |
+          $entry = Join-Path $env:DSH_RUNTIME_TARGET 'lib\bin.js'
+          if (-not (Test-Path -LiteralPath $entry)) { throw "Deployed entry missing: $entry" }
+          node $entry --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $m = Get-ChildItem -LiteralPath $env:DSH_RUNTIME_TARGET -Recurse -Force -File | Measure-Object Length -Sum
+          "runtime files=$($m.Count) bytes=$($m.Sum)"
+          $pkg = Get-Content -Raw -LiteralPath (Join-Path $env:DSH_RUNTIME_TARGET 'package.json') | ConvertFrom-Json
+          "runtime package=$($pkg.name)@$($pkg.version)"
+
+      - name: Archive and verify portable Windows x64 runtime
+        run: |
+          $zip = Join-Path $env:GITHUB_WORKSPACE 'dsh-runtime-win-x64-0.4.0-alpha.1.zip'
+          if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
+          Push-Location $env:RUNNER_TEMP
+          try {
+            tar.exe -a -c -f $zip 'dsh-runtime-win-x64'
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally { Pop-Location }
+          $verify = Join-Path $env:RUNNER_TEMP 'verify-portable-extract'
+          if (Test-Path -LiteralPath $verify) { Remove-Item -LiteralPath $verify -Recurse -Force }
+          New-Item -ItemType Directory -Path $verify | Out-Null
+          tar.exe -x -f $zip -C $verify
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node (Join-Path $verify 'dsh-runtime-win-x64\lib\bin.js') --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
+          "$hash  $(Split-Path -Leaf $zip)" | Set-Content -LiteralPath "$zip.sha256.txt" -Encoding ascii
+          Get-Item -LiteralPath $zip | Select-Object Name,Length
+          Get-Content -LiteralPath "$zip.sha256.txt"
+
+      - name: Upload Windows x64 portable runtime
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: dsh-runtime-win-x64-0.4.0-alpha.1
+          path: |
+            dsh-runtime-win-x64-0.4.0-alpha.1.zip
+            dsh-runtime-win-x64-0.4.0-alpha.1.zip.sha256.txt
+          if-no-files-found: error
+          retention-days: 7
