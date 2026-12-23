@@ -70,7 +70,7 @@ jobs:
           if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
           "DSH_RUNTIME_TARGET=$target" >> $env:GITHUB_ENV
           $pnpmfile = (Resolve-Path 'scripts/python-runtime-deploy.pnpmfile.mjs').Path
-          pnpm --filter @deepseek-ai/dsh deploy --prod --config.allow-unused-patches=true --config.node-linker=hoisted --config.link-workspace-packages=true --config.hoist-workspace-packages=false --config.pnpmfile=$pnpmfile $target
+          pnpm --filter dsh-python-runtime-closure deploy --prod --config.allow-unused-patches=true --config.node-linker=hoisted --config.link-workspace-packages=true --config.hoist-workspace-packages=false --config.pnpmfile=$pnpmfile $target
 
       - name: Materialize staged links and verify runtime dependencies
         run: |
@@ -88,13 +88,13 @@ jobs:
 
       - name: Smoke deployed portable runtime
         run: |
-          $entry = Join-Path $env:DSH_RUNTIME_TARGET 'lib\bin.js'
+          $entry = Join-Path $env:DSH_RUNTIME_TARGET 'node_modules\@deepseek-ai\dsh\lib\bin.js'
           if (-not (Test-Path -LiteralPath $entry)) { throw "Deployed entry missing: $entry" }
           node $entry --version
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $m = Get-ChildItem -LiteralPath $env:DSH_RUNTIME_TARGET -Recurse -Force -File | Measure-Object Length -Sum
           "runtime files=$($m.Count) bytes=$($m.Sum)"
-          $pkg = Get-Content -Raw -LiteralPath (Join-Path $env:DSH_RUNTIME_TARGET 'package.json') | ConvertFrom-Json
+          $pkg = Get-Content -Raw -LiteralPath (Join-Path $env:DSH_RUNTIME_TARGET 'node_modules\@deepseek-ai\dsh\package.json') | ConvertFrom-Json
           "runtime package=$($pkg.name)@$($pkg.version)"
 
       - name: Archive and verify portable Windows x64 runtime
@@ -111,7 +111,7 @@ jobs:
           New-Item -ItemType Directory -Path $verify | Out-Null
           tar.exe -x -f $zip -C $verify
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node (Join-Path $verify 'dsh-runtime-win-x64\lib\bin.js') --version
+          node (Join-Path $verify 'dsh-runtime-win-x64\node_modules\@deepseek-ai\dsh\lib\bin.js') --version
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
           "$hash  $(Split-Path -Leaf $zip)" | Set-Content -LiteralPath "$zip.sha256.txt" -Encoding ascii
